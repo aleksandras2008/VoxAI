@@ -1,0 +1,14 @@
+# Viskas ignoruojama, isskyrus isvardytus failus: zurnaluose yra padiktuotas tekstas
+*
+!.gitignore
+!README.md
+!requirements.txt
+!idiegti.bat
+!idiegti.py
+!voxai.py
+!skaityk.py
+!stebetojas.py
+!nustatymai.py
+!kalba.py
+!voxai.ico
+!voxai.png
