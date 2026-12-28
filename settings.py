@@ -18,7 +18,7 @@ AUTO_FLAG = HERE / "voice.on"  # present = new replies are read aloud automatica
 # Microsoft (edge-tts) voices: the list comes from their server once a month, then from edge_voices.json
 VOICE_CACHE = HERE / "edge_voices.json"
 EDGE_PREFIX = {"no": "nb", "jw": "jv", "tl": "fil", "yue": "zh-HK"}  # Whisper code -> edge-tts locale prefix
-PIPER_LABELS = {"lt_LT-reginute1-medium": "Reginutė", "lt_LT-ingute-medium": "Ingutė"}
+PIPER_LABELS = {"lt_LT-reginute1-medium": "Reginute", "lt_LT-ingute-medium": "Ingute"}
 OLD_KEYS = {"diktavimas": "dictate", "skaitymas": "read", "laisvos": "hands_free", "greitis": "speed",
             "nuolat": "always", "nutraukti": "drop_old", "kitame": "other_windows", "balsai": "voices"}
 SPEEDS = ("-10%", "+0%", "+20%", "+40%")  # labels: language.t(speed)
