@@ -1,4 +1,4 @@
-# Viskas ignoruojama, isskyrus isvardytus failus: zurnaluose yra padiktuotas tekstas
+# Everything is ignored except the listed files: the log contains dictated text
 *
 !.gitignore
 !README.md

@@ -118,7 +118,7 @@ def play(mp3: Path, source: str = "claude"):
                 break
             on = FLAG.exists()
             # shortcut: a Hermes browser tab also pauses here when the setting is off
-            if on and not settings.load()["kitame"] and not claude_focused():
+            if on and not settings.load()["other_windows"] and not claude_focused():
                 on = False  # other window in front: pause, resume when back
             if not on and paused_at is None:
                 mci("pause tts", None, 0, None)
@@ -147,7 +147,7 @@ async def main():
         return
     import language
     import settings
-    lang, rate = language.current(), settings.load()["greitis"]
+    lang, rate = language.current(), settings.load()["speed"]
     voice = settings.voice(lang)
     if not voice:
         return  # no voice for this language

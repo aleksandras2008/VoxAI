@@ -40,7 +40,7 @@ Keys, language, voice and speed are changed with the **VoxAI** shortcut on the d
 
 - The keys only work while a Claude or VS Code window is open.
 - In VS Code, Chrome and Edge, Enter is pressed after dictated text, so the message is sent at once.
-- The default voices are Microsoft's (`edge-tts`): the text being read is sent to their servers. To avoid that, pick a voice marked "be interneto" (offline) in the settings; it exists only for languages that have a Piper voice.
+- The default voices are Microsoft's (`edge-tts`): the text being read is sent to their servers. To avoid that, pick a voice marked "offline" in the settings; it exists only for languages that have a Piper voice.
 - Dictated text is written to `dictation.log` in the program folder. The file stays on your computer.
 - For the read key to recognise an open chat in VS Code, turn on the setting `editor.accessibilitySupport`: `on`.
 - If Print Screen sends Insert on your keyboard, create an empty file `insert.on` in the program folder: Insert will then take a screenshot.

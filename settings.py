@@ -1,4 +1,4 @@
-"""Nustatymai: language, diktavimo ir skaitymo mygtukai, skaitymo greitis.
+"""Settings: language, dictation and reading keys, reading speed.
 Run with pythonw to open the settings window; saving restarts voxai.py so new keys apply."""
 import json
 import os
@@ -9,8 +9,8 @@ import language
 
 HERE = Path(__file__).parent
 FILE = HERE / "settings.json"
-DEFAULTS = {"diktavimas": "page down", "skaitymas": "page up", "laisvos": "f9", "greitis": "+20%",
-            "nuolat": False, "nutraukti": False, "kitame": True}
+DEFAULTS = {"dictate": "page down", "read": "page up", "hands_free": "f9", "speed": "+20%",
+            "always": False, "drop_old": False, "other_windows": True}
 # key name for the keyboard library -> label; insert is taken (Print Screen fix in voxai.py)
 KEYS = {"page down": "PgDn", "page up": "PgUp", "home": "Home", "end": "End",
         "pause": "Pause", "scroll lock": "Scroll Lock", "caps lock": "Caps Lock", **{f"f{n}": f"F{n}" for n in range(1, 13)}}
@@ -19,6 +19,8 @@ AUTO_FLAG = HERE / "voice.on"  # present = new replies are read aloud automatica
 VOICE_CACHE = HERE / "edge_voices.json"
 EDGE_PREFIX = {"no": "nb", "jw": "jv", "tl": "fil", "yue": "zh-HK"}  # Whisper code -> edge-tts locale prefix
 PIPER_LABELS = {"lt_LT-reginute1-medium": "Reginutė", "lt_LT-ingute-medium": "Ingutė"}
+OLD_KEYS = {"diktavimas": "dictate", "skaitymas": "read", "laisvos": "hands_free", "greitis": "speed",
+            "nuolat": "always", "nutraukti": "drop_old", "kitame": "other_windows", "balsai": "voices"}
 SPEEDS = ("-10%", "+0%", "+20%", "+40%")  # labels: language.t(speed)
 
 
@@ -27,19 +29,20 @@ def load() -> dict:
         data = json.loads(FILE.read_text(encoding="utf-8"))
     except (OSError, ValueError):
         data = {}
+    data = {OLD_KEYS.get(k, k): v for k, v in data.items()}  # files saved by the first (Lithuanian-key) version
     s = {**DEFAULTS, **{k: v for k, v in data.items() if k in DEFAULTS}}
-    if s["diktavimas"] not in KEYS or s["skaitymas"] not in KEYS or s["diktavimas"] == s["skaitymas"]:
-        s["diktavimas"], s["skaitymas"] = DEFAULTS["diktavimas"], DEFAULTS["skaitymas"]
-    if s["laisvos"] not in KEYS or s["laisvos"] in (s["diktavimas"], s["skaitymas"]):
-        s["laisvos"] = next(k for k in ("f9", "f10", "f12") if k not in (s["diktavimas"], s["skaitymas"]))
-    if s["greitis"] not in SPEEDS:
-        s["greitis"] = DEFAULTS["greitis"]
-    s["nuolat"] = s["nuolat"] is True
-    s["nutraukti"] = s["nutraukti"] is True
-    s["kitame"] = s["kitame"] is not False  # default: keep reading in other windows
-    s["balsai"] = {lang: v for lang, v in data.get("balsai", {}).items()
+    if s["dictate"] not in KEYS or s["read"] not in KEYS or s["dictate"] == s["read"]:
+        s["dictate"], s["read"] = DEFAULTS["dictate"], DEFAULTS["read"]
+    if s["hands_free"] not in KEYS or s["hands_free"] in (s["dictate"], s["read"]):
+        s["hands_free"] = next(k for k in ("f9", "f10", "f12") if k not in (s["dictate"], s["read"]))
+    if s["speed"] not in SPEEDS:
+        s["speed"] = DEFAULTS["speed"]
+    s["always"] = s["always"] is True
+    s["drop_old"] = s["drop_old"] is True
+    s["other_windows"] = s["other_windows"] is not False  # default: keep reading in other windows
+    s["voices"] = {lang: v for lang, v in data.get("voices", {}).items()
                    if lang in language.NAMES and isinstance(v, str) and voice_fits(lang, v)
-                   } if isinstance(data.get("balsai"), dict) else {}
+                   } if isinstance(data.get("voices"), dict) else {}
     return s
 
 
@@ -91,7 +94,7 @@ def voices_for(lang: str) -> dict:
 
 def voice(lang: str):
     """Chosen read-aloud voice for this language, else its default; None = no voice exists."""
-    chosen = load()["balsai"].get(lang)
+    chosen = load()["voices"].get(lang)
     return chosen or language.DEFAULT_VOICES.get(lang) or next(iter(voices_for(lang)), None)
 
 
@@ -122,10 +125,10 @@ def window() -> None:
     t, speeds = language.t, {k: language.t(k) for k in SPEEDS}
     rows = [(t("language"), language.NAMES, lang_now),
             (t("voice"), voices_now, voice(lang_now) if voice(lang_now) in voices_now else next(iter(voices_now))),
-            (t("speed"), speeds, s["greitis"]),
-            (t("hands_free"), KEYS, s["laisvos"]),
-            (t("dictate_key"), KEYS, s["diktavimas"]),
-            (t("read_key"), KEYS, s["skaitymas"])]
+            (t("speed"), speeds, s["speed"]),
+            (t("hands_free"), KEYS, s["hands_free"]),
+            (t("dictate_key"), KEYS, s["dictate"]),
+            (t("read_key"), KEYS, s["read"])]
     boxes = []
     for i, (title, options, value) in enumerate(rows):
         tk.Label(root, text=title, font=font).grid(row=i, column=0, sticky="w", padx=14, pady=6)
@@ -136,10 +139,10 @@ def window() -> None:
     auto = tk.BooleanVar(value=AUTO_FLAG.exists())
     tk.Checkbutton(root, text=t("auto"), variable=auto, font=font).grid(
         row=len(rows), column=0, columnspan=2, sticky="w", padx=10, pady=6)
-    drop = tk.BooleanVar(value=s["nutraukti"])
+    drop = tk.BooleanVar(value=s["drop_old"])
     tk.Checkbutton(root, text=t("drop"), variable=drop, font=font).grid(
         row=len(rows) + 1, column=0, columnspan=2, sticky="w", padx=10, pady=6)
-    other = tk.BooleanVar(value=s["kitame"])
+    other = tk.BooleanVar(value=s["other_windows"])
     tk.Checkbutton(root, text=t("other"), variable=other, font=font).grid(
         row=len(rows) + 2, column=0, columnspan=2, sticky="w", padx=10, pady=6)
     status = tk.Label(root, text="", font=font)
@@ -163,12 +166,12 @@ def window() -> None:
         if len({dictate, read, hands_free}) < 3:
             status.config(text=t("keys_differ"), fg="red")
             return
-        keys_changed = (dictate, read, hands_free) != (s["diktavimas"], s["skaitymas"], s["laisvos"])
+        keys_changed = (dictate, read, hands_free) != (s["dictate"], s["read"], s["hands_free"])
         language.choose(lang)
-        save({"diktavimas": dictate, "skaitymas": read, "laisvos": hands_free, "greitis": speed,
-              "nuolat": load()["nuolat"],  # toggled only by the hands-free key
-              "nutraukti": drop.get(), "kitame": other.get(),
-              "balsai": {**s["balsai"], **({lang: chosen_voice} if chosen_voice else {})}})
+        save({"dictate": dictate, "read": read, "hands_free": hands_free, "speed": speed,
+              "always": load()["always"],  # toggled only by the hands-free key
+              "drop_old": drop.get(), "other_windows": other.get(),
+              "voices": {**s["voices"], **({lang: chosen_voice} if chosen_voice else {})}})
         if auto.get():
             AUTO_FLAG.touch()
         else:
@@ -188,19 +191,21 @@ if __name__ == "__main__":
     if sys.argv[1:] == ["--test"]:
         import tempfile
         FILE = Path(tempfile.mkdtemp()) / "settings.json"
-        assert load() == {**DEFAULTS, "balsai": {}}  # no file: defaults
-        save({"diktavimas": "home", "skaitymas": "end", "laisvos": "f2", "greitis": "+0%", "nuolat": True,
-              "balsai": {"lt": "lt-LT-LeonasNeural"}})
-        assert load() == {"diktavimas": "home", "skaitymas": "end", "laisvos": "f2", "greitis": "+0%",
-                          "nuolat": True, "nutraukti": False, "kitame": True, "balsai": {"lt": "lt-LT-LeonasNeural"}}
+        assert load() == {**DEFAULTS, "voices": {}}  # no file: defaults
+        save({"dictate": "home", "read": "end", "hands_free": "f2", "speed": "+0%", "always": True,
+              "voices": {"lt": "lt-LT-LeonasNeural"}})
+        assert load() == {"dictate": "home", "read": "end", "hands_free": "f2", "speed": "+0%",
+                          "always": True, "drop_old": False, "other_windows": True, "voices": {"lt": "lt-LT-LeonasNeural"}}
         assert voice("lt") == "lt-LT-LeonasNeural" and voice("ru") == "ru-RU-SvetlanaNeural"
         assert voice_fits("lt", "piper:lt_LT-ingute-medium") and not voice_fits("lt", "en-US-GuyNeural")
         assert voice_fits("no", "nb-NO-PernilleNeural") and voice_fits("zh", "zh-TW-HsiaoChenNeural")
-        save({"diktavimas": "f9", "skaitymas": "end", "laisvos": "f9"})  # hands-free key clash -> next free
-        assert load()["laisvos"] == "f10"
-        save({"diktavimas": "end", "skaitymas": "end", "greitis": "fast", "nuolat": "yes",
-              "balsai": {"lt": "en-US-GuyNeural"}})  # clash, bad speed, wrong-language voice fall back
-        assert load() == {**DEFAULTS, "balsai": {}}
+        save({"dictate": "f9", "read": "end", "hands_free": "f9"})  # hands-free key clash -> next free
+        assert load()["hands_free"] == "f10"
+        save({"dictate": "end", "read": "end", "speed": "fast", "always": "yes",
+              "voices": {"lt": "en-US-GuyNeural"}})  # clash, bad speed, wrong-language voice fall back
+        assert load() == {**DEFAULTS, "voices": {}}
+        save({"diktavimas": "home", "skaitymas": "end", "balsai": {"lt": "lt-LT-LeonasNeural"}})  # old key names
+        assert load()["dictate"] == "home" and load()["voices"] == {"lt": "lt-LT-LeonasNeural"}
         print("check ok")
     else:
         window()

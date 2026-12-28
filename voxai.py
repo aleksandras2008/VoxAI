@@ -19,7 +19,7 @@ logging.basicConfig(filename=HERE / "dictation.log", level=logging.INFO,
                     format="%(asctime)s %(message)s", encoding="utf-8")
 log = logging.info
 
-# CUDA DLL is pip paketu (nvidia-cublas-cu12, nvidia-cudnn-cu12), kad Whisper veiktu per GPU.
+# CUDA DLLs come from pip packages (nvidia-cublas-cu12, nvidia-cudnn-cu12), so Whisper can run on the GPU.
 for sub in ("cublas", "cudnn"):
     dll_dir = Path(sys.prefix) / "Lib" / "site-packages" / "nvidia" / sub / "bin"
     if dll_dir.is_dir():
@@ -39,12 +39,12 @@ import language  # noqa: E402
 import settings  # noqa: E402
 from reader import claude_open  # noqa: E402
 
-HOTKEY = settings.load()["diktavimas"]  # laikomas mygtukas diktavimui; keiciamas Nustatymu programele
+HOTKEY = settings.load()["dictate"]  # the hold-to-dictate key; changed in the settings window
 MODEL = "large-v3-turbo"
 LANGUAGE = "lt"
 SAMPLE_RATE = 16000
-MIN_SECONDS = 0.4                       # trumpesnis paspaudimas ignoruojamas
-PAUSE_S = 1.5                           # visada klausyti: tiek tylos = sakinio pabaiga
+MIN_SECONDS = 0.4                       # a shorter key press is ignored
+PAUSE_S = 1.5                           # always-listen mode: this much silence = end of a sentence
 MIN_SPEECH_S = 0.6
 MAX_PHRASE_S = 30.0
 ENTER_APPS = {"code.exe", "chrome.exe", "msedge.exe"}
@@ -55,10 +55,10 @@ def load_model() -> WhisperModel:
     try:
         # GTX 1650 has no tensor cores: float16 took 7.6 s/phrase, int8_float32 1.2 s
         m = WhisperModel(MODEL, device="cuda", compute_type="int8_float32")
-        m.transcribe(np.zeros(SAMPLE_RATE, dtype=np.float32), language=LANGUAGE)  # patikrina, ar CUDA tikrai veikia
+        m.transcribe(np.zeros(SAMPLE_RATE, dtype=np.float32), language=LANGUAGE)  # checks that CUDA really works
         log("model on GPU")
         return m
-    except Exception as e:  # nera CUDA bibliotekų ar per mazai VRAM
+    except Exception as e:  # no CUDA libraries, or too little VRAM
         log(f"GPU failed ({e}); using CPU")
         return WhisperModel(MODEL, device="cpu", compute_type="int8")
 
@@ -157,7 +157,7 @@ class Dictation:
     def _watch(self):
         while True:
             try:
-                self.always = settings.load()["nuolat"]
+                self.always = settings.load()["always"]
             except Exception:
                 self.always = False
             self.speaking = (HERE / "voice.on").exists() and (HERE / "reading.source").exists()
@@ -202,16 +202,16 @@ class Dictation:
             self.speech = self.silence = 0.0
 
     def press(self, event):
-        if event.is_keypad or (self.off and not self.recording):  # skaiciu klaviaturos 3 = PgDn kodas
+        if event.is_keypad or (self.off and not self.recording):  # numpad 3 has the same code as PgDn
             return True
-        if self.recording:  # klaviaturos auto-repeat, kol laikai
+        if self.recording:  # keyboard auto-repeat while the key is held
             return
         self.frames, self.recording, self.started = [], True, time.time()
         # pause read-aloud while recording (reader.py watches voice.on); release() turns it back on
         flag = HERE / "voice.on"
         self.was_reading = flag.exists()
         flag.unlink(missing_ok=True)
-        if settings.load()["nutraukti"]:  # new task given: the old reply is dropped, not resumed
+        if settings.load()["drop_old"]:  # new task given: the old reply is dropped, not resumed
             drop_reading()
         winsound.Beep(880, 60)
 
@@ -264,20 +264,20 @@ class Dictation:
 def main():
     log("starting")
     d = Dictation(load_model())
-    # suppress=True: PgDn nebeslenka puslapio, o tik valdo mikrofona
+    # suppress=True: the key no longer scrolls the page, it only controls the microphone
     keyboard.on_press_key(HOTKEY, d.press, suppress=True)
     keyboard.on_release_key(HOTKEY, d.release, suppress=True)
-    # Klaviaturoje Print Screen be Fn siuncia Insert: Insert daro viso ekrano nuotrauka (i iskarpine)
-    # skaiciu klaviaturos 0 (tas pats kodas kaip Insert) praleidziamas
-    # veikia tik kai yra failas insert.on: kitose klaviaturose Insert turi likti Insert
+    # On some keyboards Print Screen without Fn sends Insert: Insert then takes a full-screen screenshot (to the clipboard)
+    # numpad 0 (same code as Insert) is passed through
+    # only active when the file insert.on exists: on other keyboards Insert must stay Insert
     if (HERE / "insert.on").exists():
         keyboard.on_press_key("insert", lambda e: True if e.is_keypad else keyboard.send("print screen"),
                               suppress=True)
-    # PgUp: narsyklei paliekamas (puslapio slinkimas),
-    # kitur ijungia/isjungia Claude atsakymu skaityma balsu (reader.py tikrina voice.on)
+    # Read key: left to the browser (page scroll),
+    # elsewhere it turns reading Claude's replies aloud on/off (reader.py checks voice.on)
     def toggle_voice(e):
         exe = foreground_exe()
-        if e.is_keypad or d.off:  # skaiciu klaviaturos 9 = tas pats kodas kaip PgUp
+        if e.is_keypad or d.off:  # numpad 9 has the same code as PgUp
             return True
         hermes_tab = exe in BROWSERS and "hermes" in foreground_title().lower()
         if exe in BROWSERS and not hermes_tab:
@@ -306,10 +306,10 @@ def main():
         else:
             flag.touch()
             winsound.Beep(1200, 150)
-    keyboard.on_press_key(settings.load()["skaitymas"], toggle_voice, suppress=True)
+    keyboard.on_press_key(settings.load()["read"], toggle_voice, suppress=True)
 
     def on_enter(_e):  # typed a new request (Enter sends it): drop the old reply, as dictating does
-        if (HERE / "reading.source").exists() and settings.load()["nutraukti"] \
+        if (HERE / "reading.source").exists() and settings.load()["drop_old"] \
                 and foreground_exe() in ENTER_APPS | {"claude.exe"}:
             drop_reading()
     keyboard.on_press_key("enter", on_enter)  # not suppressed: Enter still reaches the app
@@ -318,14 +318,14 @@ def main():
         if e.is_keypad or d.off:
             return True
         s = settings.load()
-        s["nuolat"] = not s["nuolat"]
+        s["always"] = not s["always"]
         settings.save(s)
-        d.always = s["nuolat"]  # at once, not after the next _watch tick
+        d.always = s["always"]  # at once, not after the next _watch tick
         log(f"hands-free {'on' if s['nuolat'] else 'off'}")
         # high beep = listening, low = off; in a thread so the keyboard hook returns fast
-        threading.Thread(target=winsound.Beep, args=(1300 if s["nuolat"] else 400, 200), daemon=True).start()
-    keyboard.on_press_key(settings.load()["laisvos"], toggle_hands_free, suppress=True)
-    import watcher  # Cline ir Antigravity atsakymai irgi skaitomi balsu
+        threading.Thread(target=winsound.Beep, args=(1300 if s["always"] else 400, 200), daemon=True).start()
+    keyboard.on_press_key(settings.load()["hands_free"], toggle_hands_free, suppress=True)
+    import watcher  # Cline and Antigravity replies are read aloud too
     threading.Thread(target=watcher.run, daemon=True).start()
     log(f"ready: hold {HOTKEY} to dictate")
     winsound.Beep(1000, 120)

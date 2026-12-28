@@ -29,7 +29,7 @@ def sha256(path: Path, algo: str = "sha256") -> str:
 def fetch(url: str, dest: Path, digest: str = "", algo: str = "sha256") -> None:
     if dest.exists() and (not digest or sha256(dest, algo) == digest):
         return
-    part = dest.with_name(dest.name + ".dalis")  # nutrukes siuntimas nepaliks sugadinto failo
+    part = dest.with_name(dest.name + ".part")  # an interrupted download leaves no broken file
     with urllib.request.urlopen(url, timeout=60) as r, part.open("wb") as f:
         shutil.copyfileobj(r, f)
     if digest and sha256(part, algo) != digest:
