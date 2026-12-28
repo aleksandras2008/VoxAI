@@ -59,12 +59,12 @@ def shell_folder(name: str) -> Path:
 
 
 def add_hook(settings: Path) -> bool:
-    """Claude Code: po kiekvieno atsakymo paleidzia skaityk.py. Kiti nustatymai nelieciami."""
+    """Claude Code: po kiekvieno atsakymo paleidzia reader.py. Kiti settings nelieciami."""
     data = json.loads(settings.read_text(encoding="utf-8-sig")) if settings.exists() else {}
     stop = data.setdefault("hooks", {}).setdefault("Stop", [])
-    if "skaityk.py" in json.dumps(stop):
+    if "reader.py" in json.dumps(stop):
         return False
-    command = f'"{PY.as_posix()}" "{(HERE / "skaityk.py").as_posix()}"'
+    command = f'"{PY.as_posix()}" "{(HERE / "reader.py").as_posix()}"'
     stop.append({"hooks": [{"type": "command", "command": command, "timeout": 900, "async": True}]})
     if settings.exists():
         shutil.copy2(settings, settings.with_name(settings.name + ".pries-voxai"))
@@ -75,10 +75,10 @@ def add_hook(settings: Path) -> bool:
 
 def ask_languages() -> list:
     """Languages the user speaks: Whisper handles all of them with one model; Piper voices are per language."""
-    import kalba
+    import language
     print("    Languages: codes separated by spaces, e.g. lt en ru de fr pl. All codes: https://github.com/openai/whisper#available-models-and-languages")
     answer = input(f"    Which languages do you speak? [{' '.join(DEFAULT_LANGS)}]: ").split()
-    langs = [c for c in dict.fromkeys(answer) if c in kalba.NAMES]
+    langs = [c for c in dict.fromkeys(answer) if c in language.NAMES]
     for c in set(answer) - set(langs):
         print(f"    Unknown language code '{c}', skipped")
     return langs or DEFAULT_LANGS
@@ -95,15 +95,15 @@ def piper_choice(index: dict, lang: str) -> list:
 
 
 def download_voices(langs: list) -> None:
-    import kalba
+    import language
     index = json.loads(urllib.request.urlopen(f"{PIPER_URL}/voices.json", timeout=60).read())
     (HERE / "piper").mkdir(exist_ok=True)
     for lang in langs:
         names = piper_choice(index, lang)
         if not names:
-            print(f"    {kalba.NAMES[lang]}: no offline voice exists, it will be read online (Microsoft)")
+            print(f"    {language.NAMES[lang]}: no offline voice exists, it will be read online (Microsoft)")
         for key in names:
-            print(f"    {kalba.NAMES[lang]}: {key}")
+            print(f"    {language.NAMES[lang]}: {key}")
             for path, info in index[key]["files"].items():
                 if path.endswith((".onnx", ".onnx.json")):
                     fetch(f"{PIPER_URL}/{path}", HERE / "piper" / path.rsplit("/", 1)[1],
@@ -133,14 +133,14 @@ def main() -> None:
     download_voices(ask_languages())
 
     print("4/4 Shortcuts")
-    shortcut(shell_folder("Desktop") / "VoxAI.lnk", "nustatymai.py")
+    shortcut(shell_folder("Desktop") / "VoxAI.lnk", "settings.py")
     if yes("Start VoxAI with Windows?"):
-        shortcut(shell_folder("Startup") / "VoxAI diktavimas.lnk", "voxai.py")
+        shortcut(shell_folder("Startup") / "VoxAI dictation.lnk", "voxai.py")
     if yes("Connect to Claude Code so its replies are read aloud?"):
         print("    Connected" if add_hook(Path.home() / ".claude" / "settings.json") else "    Already connected")
     if yes("Start VoxAI now?"):
         subprocess.Popen([str(PYW), str(HERE / "voxai.py")], cwd=HERE)
-    print("Done. Settings: the VoxAI shortcut on the desktop. To add languages later, run idiegti.bat again.")
+    print("Done. Settings: the VoxAI shortcut on the desktop. To add languages later, run install.bat again.")
 
 
 def test() -> None:
@@ -169,7 +169,7 @@ def test() -> None:
              "de_DE-y-high": {"language": {"family": "de"}, "quality": "high"}}
     assert piper_choice(index, "lt") == ["lt_LT-a-medium", "lt_LT-b-medium"]
     assert piper_choice(index, "de") == ["de_DE-y-high"] and piper_choice(index, "bo") == []  # no voice: []
-    shortcut(tmp / "ąžuolas.lnk", "nustatymai.py")
+    shortcut(tmp / "ąžuolas.lnk", "settings.py")
     assert (tmp / "ąžuolas.lnk").exists() and shell_folder("Desktop").is_dir()
     shutil.rmtree(tmp)
     print("check ok")

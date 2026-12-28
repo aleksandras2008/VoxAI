@@ -1,5 +1,5 @@
-"""Claude Code Stop hook: reads Claude's last reply aloud (edge-tts or offline Piper; language and voice from nustatymai.py, Lithuanian by default).
-Only when balsas.on exists; the End key (voxai.py) toggles it: pause, then resume."""
+"""Claude Code Stop hook: reads Claude's last reply aloud (edge-tts or offline Piper; language and voice from settings.py, Lithuanian by default).
+Only when voice.on exists; the End key (voxai.py) toggles it: pause, then resume."""
 import asyncio
 import ctypes
 import json
@@ -10,9 +10,9 @@ import tempfile
 from pathlib import Path
 
 HERE = Path(__file__).parent
-FLAG = HERE / "balsas.on"
-PIDFILE = HERE / "skaito.pid"  # which reading process owns the speaker
-SOURCEFILE = HERE / "skaito.saltinis"  # whose reply is being read (claude/cline/antigravity); gone when done
+FLAG = HERE / "voice.on"
+PIDFILE = HERE / "reading.pid"  # which reading process owns the speaker
+SOURCEFILE = HERE / "reading.source"  # whose reply is being read (claude/cline/antigravity); gone when done
 MAX_PAUSE = 600  # a reading paused longer than 10 min is dropped (hook timeout is 900 s)
 MAX_CHARS = 1500  # long replies get cut so speech stays short
 
@@ -97,7 +97,7 @@ def claude_open() -> bool:
 
 
 def play(mp3: Path, source: str = "claude"):
-    """Plays the file. End (removes balsas.on) pauses, End again resumes; a newer reply takes over."""
+    """Plays the file. End (removes voice.on) pauses, End again resumes; a newer reply takes over."""
     import os
     import time
     mine = str(os.getpid())
@@ -105,7 +105,7 @@ def play(mp3: Path, source: str = "claude"):
     SOURCEFILE.write_text(source)
     mci = ctypes.windll.winmm.mciSendStringW
     mci(f'open "{mp3}" type mpegvideo alias tts', None, 0, None)
-    import nustatymai
+    import settings
     status = ctypes.create_unicode_buffer(32)
     paused_at = None
     if FLAG.exists():
@@ -118,7 +118,7 @@ def play(mp3: Path, source: str = "claude"):
                 break
             on = FLAG.exists()
             # shortcut: a Hermes browser tab also pauses here when the setting is off
-            if on and not nustatymai.load()["kitame"] and not claude_focused():
+            if on and not settings.load()["kitame"] and not claude_focused():
                 on = False  # other window in front: pause, resume when back
             if not on and paused_at is None:
                 mci("pause tts", None, 0, None)
@@ -145,10 +145,10 @@ async def main():
     text = speakable(last_reply(data))
     if not text:
         return
-    import kalba
-    import nustatymai
-    lang, rate = kalba.current(), nustatymai.load()["greitis"]
-    voice = nustatymai.voice(lang)
+    import language
+    import settings
+    lang, rate = language.current(), settings.load()["greitis"]
+    voice = settings.voice(lang)
     if not voice:
         return  # no voice for this language
     # own file per reply: a paused older reading keeps its file open
@@ -161,7 +161,7 @@ async def main():
             audio = base.with_suffix(".mp3")
             await edge_tts.Communicate(text, voice, rate=rate).save(str(audio))
         except Exception:  # no internet / Microsoft dropped the connection: local voice if this language has one
-            local = nustatymai.piper_voices(lang)
+            local = settings.piper_voices(lang)
             if not local:
                 raise
             audio = piper_wav(text, local[0], rate, base.with_suffix(".wav"))
@@ -189,6 +189,6 @@ if __name__ == "__main__":
         except Exception:  # a hook's errors are invisible, so keep them in a log
             import logging
             import traceback
-            logging.basicConfig(filename=HERE / "skaityk.log", encoding="utf-8")
+            logging.basicConfig(filename=HERE / "reader.log", encoding="utf-8")
             logging.error(traceback.format_exc())
             raise

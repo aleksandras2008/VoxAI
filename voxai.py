@@ -15,7 +15,7 @@ from ctypes import wintypes
 from pathlib import Path
 
 HERE = Path(__file__).parent
-logging.basicConfig(filename=HERE / "diktavimas.log", level=logging.INFO,
+logging.basicConfig(filename=HERE / "dictation.log", level=logging.INFO,
                     format="%(asctime)s %(message)s", encoding="utf-8")
 log = logging.info
 
@@ -35,11 +35,11 @@ import numpy as np  # noqa: E402
 import sounddevice as sd  # noqa: E402
 from faster_whisper import WhisperModel  # noqa: E402
 
-import kalba  # noqa: E402
-import nustatymai  # noqa: E402
-from skaityk import claude_open  # noqa: E402
+import language  # noqa: E402
+import settings  # noqa: E402
+from reader import claude_open  # noqa: E402
 
-HOTKEY = nustatymai.load()["diktavimas"]  # laikomas mygtukas diktavimui; keiciamas Nustatymu programele
+HOTKEY = settings.load()["diktavimas"]  # laikomas mygtukas diktavimui; keiciamas Nustatymu programele
 MODEL = "large-v3-turbo"
 LANGUAGE = "lt"
 SAMPLE_RATE = 16000
@@ -64,9 +64,9 @@ def load_model() -> WhisperModel:
 
 
 def drop_reading() -> None:
-    """Stop the reply being read aloud for good (skaityk.py quits when its PID file changes)."""
-    (HERE / "skaito.pid").write_text("")
-    (HERE / "skaito.saltinis").unlink(missing_ok=True)
+    """Stop the reply being read aloud for good (reader.py quits when its PID file changes)."""
+    (HERE / "reading.pid").write_text("")
+    (HERE / "reading.source").unlink(missing_ok=True)
 
 
 def foreground_title() -> str:
@@ -141,7 +141,7 @@ class Dictation:
         self.started = 0.0
         self.jobs: queue.Queue = queue.Queue()
         # "Visada klausyti" mode: the mic cuts phrases itself on pauses (energy-based)
-        self.always = False   # refreshed by _watch from nustatymai.json
+        self.always = False   # refreshed by _watch from settings.json
         self.speaking = False  # read-aloud is playing: do not record it
         self.off = False  # no Claude / VS Code window: keys pass through, the mic is ignored
         self.live: list[np.ndarray] = []
@@ -157,10 +157,10 @@ class Dictation:
     def _watch(self):
         while True:
             try:
-                self.always = nustatymai.load()["nuolat"]
+                self.always = settings.load()["nuolat"]
             except Exception:
                 self.always = False
-            self.speaking = (HERE / "balsas.on").exists() and (HERE / "skaito.saltinis").exists()
+            self.speaking = (HERE / "voice.on").exists() and (HERE / "reading.source").exists()
             try:
                 self.off = not claude_open()
             except Exception:
@@ -207,11 +207,11 @@ class Dictation:
         if self.recording:  # klaviaturos auto-repeat, kol laikai
             return
         self.frames, self.recording, self.started = [], True, time.time()
-        # pause read-aloud while recording (skaityk.py watches balsas.on); release() turns it back on
-        flag = HERE / "balsas.on"
+        # pause read-aloud while recording (reader.py watches voice.on); release() turns it back on
+        flag = HERE / "voice.on"
         self.was_reading = flag.exists()
         flag.unlink(missing_ok=True)
-        if nustatymai.load()["nutraukti"]:  # new task given: the old reply is dropped, not resumed
+        if settings.load()["nutraukti"]:  # new task given: the old reply is dropped, not resumed
             drop_reading()
         winsound.Beep(880, 60)
 
@@ -222,7 +222,7 @@ class Dictation:
             return True if self.off else None
         self.recording = False
         if self.was_reading:  # reading was on before dictation: keep auto-reading the next replies
-            (HERE / "balsas.on").touch()
+            (HERE / "voice.on").touch()
         held = time.time() - self.started
         winsound.Beep(600, 60)
         if held >= MIN_SECONDS and self.frames:
@@ -231,7 +231,7 @@ class Dictation:
     @staticmethod
     def _transcribe(model, audio, code) -> str:
         segments, _ = model.transcribe(audio, language=code, beam_size=5,
-                                       vad_filter=True, initial_prompt=kalba.hint(code) or None)
+                                       vad_filter=True, initial_prompt=language.hint(code) or None)
         return " ".join(s.text.strip() for s in segments).strip()
 
     def _worker(self):
@@ -239,7 +239,7 @@ class Dictation:
             audio = self.jobs.get()
             t0 = time.time()
             try:
-                code = kalba.current()  # read each time: the Kalba window changes it without a restart
+                code = language.current()  # read each time: the Kalba window changes it without a restart
                 text = self._transcribe(self.model, audio, code)
             except Exception as e:  # GPU busy or out of memory (a game): fall back to the CPU
                 log(f"GPU transcribe failed ({e}); retrying on CPU")
@@ -251,7 +251,7 @@ class Dictation:
                     logging.exception("transcribe failed")
                     continue
             log(f"{len(audio) / SAMPLE_RATE:.1f}s audio -> {time.time() - t0:.1f}s: {text!r}")
-            if not text or is_prompt_echo(text, kalba.hint(code)):
+            if not text or is_prompt_echo(text, language.hint(code)):
                 if text:  # Whisper repeats its hint prompt on silence/noise: never send that as a command
                     log(f"dropped prompt echo: {text!r}")
                 continue
@@ -274,7 +274,7 @@ def main():
         keyboard.on_press_key("insert", lambda e: True if e.is_keypad else keyboard.send("print screen"),
                               suppress=True)
     # PgUp: narsyklei paliekamas (puslapio slinkimas),
-    # kitur ijungia/isjungia Claude atsakymu skaityma balsu (skaityk.py tikrina balsas.on)
+    # kitur ijungia/isjungia Claude atsakymu skaityma balsu (reader.py tikrina voice.on)
     def toggle_voice(e):
         exe = foreground_exe()
         if e.is_keypad or d.off:  # skaiciu klaviaturos 9 = tas pats kodas kaip PgUp
@@ -286,16 +286,16 @@ def main():
         threading.Thread(target=end_action, args=(exe, hermes_tab), daemon=True).start()
 
     def end_action(exe, hermes_tab=False):
-        flag = HERE / "balsas.on"
+        flag = HERE / "voice.on"
         # VS Code: PgUp on a Claude/Cline/Antigravity panel reads that panel's newest reply,
         # PgUp again on the same panel pauses/resumes; a Hermes browser tab works the same way
         panel = "hermes" if hermes_tab else focused_panel() if exe == "code.exe" else None
-        reading = HERE / "skaito.saltinis"
+        reading = HERE / "reading.source"
         current = reading.read_text() if reading.exists() else None
         if panel and panel != current:
             # stop the other panel's paused reading first, or turning the flag on resumes it
-            (HERE / "skaito.pid").write_text("")
-            if not stebetojas.read_latest(panel):
+            (HERE / "reading.pid").write_text("")
+            if not watcher.read_latest(panel):
                 winsound.Beep(300, 150)  # this panel has no reply to read
                 return
             flag.touch()
@@ -306,10 +306,10 @@ def main():
         else:
             flag.touch()
             winsound.Beep(1200, 150)
-    keyboard.on_press_key(nustatymai.load()["skaitymas"], toggle_voice, suppress=True)
+    keyboard.on_press_key(settings.load()["skaitymas"], toggle_voice, suppress=True)
 
     def on_enter(_e):  # typed a new request (Enter sends it): drop the old reply, as dictating does
-        if (HERE / "skaito.saltinis").exists() and nustatymai.load()["nutraukti"] \
+        if (HERE / "reading.source").exists() and settings.load()["nutraukti"] \
                 and foreground_exe() in ENTER_APPS | {"claude.exe"}:
             drop_reading()
     keyboard.on_press_key("enter", on_enter)  # not suppressed: Enter still reaches the app
@@ -317,16 +317,16 @@ def main():
     def toggle_hands_free(e):  # "Laisvos rankos": the mic listens without holding a key
         if e.is_keypad or d.off:
             return True
-        s = nustatymai.load()
+        s = settings.load()
         s["nuolat"] = not s["nuolat"]
-        nustatymai.save(s)
+        settings.save(s)
         d.always = s["nuolat"]  # at once, not after the next _watch tick
         log(f"hands-free {'on' if s['nuolat'] else 'off'}")
         # high beep = listening, low = off; in a thread so the keyboard hook returns fast
         threading.Thread(target=winsound.Beep, args=(1300 if s["nuolat"] else 400, 200), daemon=True).start()
-    keyboard.on_press_key(nustatymai.load()["laisvos"], toggle_hands_free, suppress=True)
-    import stebetojas  # Cline ir Antigravity atsakymai irgi skaitomi balsu
-    threading.Thread(target=stebetojas.run, daemon=True).start()
+    keyboard.on_press_key(settings.load()["laisvos"], toggle_hands_free, suppress=True)
+    import watcher  # Cline ir Antigravity atsakymai irgi skaitomi balsu
+    threading.Thread(target=watcher.run, daemon=True).start()
     log(f"ready: hold {HOTKEY} to dictate")
     winsound.Beep(1000, 120)
     keyboard.wait()

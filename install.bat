@@ -10,10 +10,10 @@ echo Failed. Install Python 3.11 from https://www.python.org/downloads/ and run 
 pause
 exit /b 1
 :launcher
-py -3.11 idiegti.py
+py -3.11 install.py
 goto end
 :direct
-"%PYEXE%" idiegti.py
+"%PYEXE%" install.py
 :end
 if errorlevel 1 echo Installation stopped. Run this file again: it continues from where it stopped.
 pause

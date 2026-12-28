@@ -11,7 +11,7 @@
 ## Įdiegimas
 
 1. Spausk **Code**, tada **Download ZIP**, ir išskleisk į nuolatinę vietą, pavyzdžiui, `C:\VoxAI`.
-2. Paleisk `idiegti.bat`. Kai paklaus, įrašyk savo kalbų kodus, pavyzdžiui, `lt en de`, arba spausk Enter (`lt en ru`). Diegimo tekstai angliški.
+2. Paleisk `install.bat`. Kai paklaus, įrašyk savo kalbų kodus, pavyzdžiui, `lt en de`, arba spausk Enter (`lt en ru`). Diegimo tekstai angliški.
 
 Diegiklis pats parsiunčia, ko trūksta:
 
@@ -22,7 +22,7 @@ Diegiklis pats parsiunčia, ko trūksta:
 | Kalbos atpažinimo modelis „Whisper“ `large-v3-turbo` (vienas visoms kalboms) | apie 1,6 GB |
 | Pasirinktų kalbų balsai be interneto, iki dviejų kalbai, jei tokių yra | apie 60 MB vienam balsui |
 
-Jei siuntimas nutrūksta, paleisk `idiegti.bat` dar kartą. Kitas kalbas pridėsi paleisdamas jį iš naujo.
+Jei siuntimas nutrūksta, paleisk `install.bat` dar kartą. Kitas kalbas pridėsi paleisdamas jį iš naujo.
 
 NVIDIA vaizdo plokštė nebūtina, bet be jos atpažinimas lėtesnis.
 
@@ -41,7 +41,7 @@ Mygtukus, kalbą, balsą ir greitį keisk per nuorodą **VoxAI** darbalaukyje.
 - Mygtukai veikia tik tada, kai atidarytas „Claude“ arba „VS Code“ langas.
 - „VS Code“, „Chrome“ ir „Edge“ languose po padiktuoto teksto automatiškai paspaudžiamas Enter, todėl žinutė iškart išsiunčiama.
 - Numatytieji balsai yra „Microsoft“ (`edge-tts`): skaitomas tekstas siunčiamas į jų serverius. Jei to nenori, nustatymuose pasirink balsą su prierašu „be interneto“; jis yra tik toms kalboms, kurios turi „Piper“ balsą.
-- Padiktuotas tekstas įrašomas į `diktavimas.log` programos aplanke. Failas lieka tavo kompiuteryje.
+- Padiktuotas tekstas įrašomas į `dictation.log` programos aplanke. Failas lieka tavo kompiuteryje.
 - Kad skaitymo mygtukas „VS Code“ atpažintų atidarytą pokalbį, įjunk nustatymą `editor.accessibilitySupport`: `on`.
 - Jei klaviatūroje Print Screen siunčia Insert, programos aplanke sukurk tuščią failą `insert.on`: tada Insert darys ekrano nuotrauką.
 

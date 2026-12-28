@@ -1,7 +1,7 @@
 """Language for dictation and read-aloud. Run with pythonw to open the picker window."""
 from pathlib import Path
 
-FILE = Path(__file__).parent / "kalba.txt"
+FILE = Path(__file__).parent / "language.txt"
 # Whisper language code -> name; the first three lead the lists, the rest are alphabetical
 _FIRST = {"lt": "Lietuvių", "en": "English", "ru": "Русский"}
 _OTHERS = {
@@ -37,8 +37,8 @@ DEFAULT_VOICES = {"lt": "lt-LT-OnaNeural", "en": "en-US-JennyNeural", "ru": "ru-
 
 def t(key: str) -> str:
     """Window text in the chosen language (English if it has no translation)."""
-    import tekstai
-    return tekstai.get(key, current())
+    import texts
+    return texts.get(key, current())
 
 
 def hint(code: str) -> str:
@@ -87,7 +87,7 @@ if __name__ == "__main__":
     import sys
     if sys.argv[1:] == ["--test"]:
         import tempfile
-        FILE = Path(tempfile.mkdtemp()) / "kalba.txt"
+        FILE = Path(tempfile.mkdtemp()) / "language.txt"
         assert current() == "lt"  # no file: Lithuanian
         choose("de")
         assert current() == "de" and hint("de") == "" and hint("ru")

@@ -12,7 +12,7 @@ EN = {
 }
 TEXT = {
     "lt": {
-        "title": "VoxAI nustatymai", "language": "Kalba", "voice": "Balsas", "speed": "Skaitymo greitis",
+        "title": "VoxAI settings", "language": "Kalba", "voice": "Balsas", "speed": "Skaitymo greitis",
         "hands_free": "Laisvos rankos", "dictate_key": "Diktavimo mygtukas (laikyti)", "read_key": "Skaitymo mygtukas",
         "auto": "Automatinis skaitymas", "drop": "Naujos užduoties metu nebeskaityti senojo atsakymo",
         "other": "Kalbėti ir persijungus į kitą langą", "save": "Išsaugoti",
@@ -95,7 +95,7 @@ def get(key: str, lang: str) -> str:
     return TEXT.get(lang, {}).get(key) or EN[key]
 
 
-if __name__ == "__main__":  # python tekstai.py --test
+if __name__ == "__main__":  # python texts.py --test
     for code, block in TEXT.items():
         assert block.keys() == EN.keys(), (code, block.keys() ^ EN.keys())
     assert get("save", "lt") == "Išsaugoti" and get("save", "ja") == "Save"

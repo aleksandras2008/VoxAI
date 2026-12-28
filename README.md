@@ -11,7 +11,7 @@
 ## Install
 
 1. Click **Code**, then **Download ZIP**, and unzip it somewhere permanent, for example `C:\VoxAI`.
-2. Run `idiegti.bat`. When asked, type the language codes you speak, for example `en de fr`, or press Enter for `lt en ru`.
+2. Run `install.bat`. When asked, type the language codes you speak, for example `en de fr`, or press Enter for `lt en ru`.
 
 The installer downloads what is missing:
 
@@ -22,7 +22,7 @@ The installer downloads what is missing:
 | Whisper speech model `large-v3-turbo` (one model for all languages) | about 1.6 GB |
 | Offline Piper voices for your chosen languages, up to two per language, where they exist | about 60 MB per voice |
 
-If a download breaks, run `idiegti.bat` again. To add more languages later, run it again and list them.
+If a download breaks, run `install.bat` again. To add more languages later, run it again and list them.
 
 An NVIDIA GPU is not required, but recognition is slower without one.
 
@@ -41,7 +41,7 @@ Keys, language, voice and speed are changed with the **VoxAI** shortcut on the d
 - The keys only work while a Claude or VS Code window is open.
 - In VS Code, Chrome and Edge, Enter is pressed after dictated text, so the message is sent at once.
 - The default voices are Microsoft's (`edge-tts`): the text being read is sent to their servers. To avoid that, pick a voice marked "be interneto" (offline) in the settings; it exists only for languages that have a Piper voice.
-- Dictated text is written to `diktavimas.log` in the program folder. The file stays on your computer.
+- Dictated text is written to `dictation.log` in the program folder. The file stays on your computer.
 - For the read key to recognise an open chat in VS Code, turn on the setting `editor.accessibilitySupport`: `on`.
 - If Print Screen sends Insert on your keyboard, create an empty file `insert.on` in the program folder: Insert will then take a screenshot.
 

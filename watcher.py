@@ -1,4 +1,4 @@
-"""Reads Cline and Antigravity final replies aloud through skaityk.py (End pauses/resumes, same as Claude).
+"""Reads Cline and Antigravity final replies aloud through reader.py (End pauses/resumes, same as Claude).
 Runs as a thread inside voxai.py. Only replies that appear after start are read."""
 import json
 import logging
@@ -158,7 +158,7 @@ def read_latest(source: str) -> bool:
 
 
 def _spawn(data: dict, source: str):
-    p = subprocess.Popen([str(PYTHON), str(HERE / "skaityk.py")], stdin=subprocess.PIPE,
+    p = subprocess.Popen([str(PYTHON), str(HERE / "reader.py")], stdin=subprocess.PIPE,
                          creationflags=subprocess.CREATE_NO_WINDOW)
     p.stdin.write(json.dumps({**data, "saltinis": source}).encode("utf-8"))
     p.stdin.close()
@@ -193,7 +193,7 @@ def run(interval: float = 1.0):
         try:
             check(seen, mtimes, say)
         except Exception:
-            logging.exception("stebetojas")
+            logging.exception("watcher")
 
 
 if __name__ == "__main__" and sys.argv[1:] == ["--test"]:
