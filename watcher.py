@@ -204,11 +204,11 @@ if __name__ == "__main__" and sys.argv[1:] == ["--test"]:
     HERMES_DB = tmp / "state.db"
     db = sqlite3.connect(HERMES_DB)
     db.execute("create table messages (id integer primary key, role, content, finish_reason, active default 1)")
-    db.execute("insert into messages (role, content, finish_reason) values ('assistant', 'senas H', 'stop')")
+    db.execute("insert into messages (role, content, finish_reason) values ('assistant', 'old H', 'stop')")
     db.commit()
     s = CLINE / "a"; s.mkdir(parents=True)
     f = s / "a.messages.json"
-    f.write_text(json.dumps({"messages": [{"id": "1", "role": "assistant", "content": [{"type": "text", "text": "senas"}]}]}), encoding="utf-8")
+    f.write_text(json.dumps({"messages": [{"id": "1", "role": "assistant", "content": [{"type": "text", "text": "old"}]}]}), encoding="utf-8")
     log = ANTIGRAVITY / "c" / ".system_generated" / "logs"; log.mkdir(parents=True)
     t = log / "transcript_full.jsonl"
     t.write_text("", encoding="utf-8")
@@ -218,46 +218,46 @@ if __name__ == "__main__" and sys.argv[1:] == ["--test"]:
     assert said == [], said  # old answers are not read
     time.sleep(0.05)
     f.write_text(json.dumps({"messages": [{"id": "2", "role": "assistant", "content": [
-        {"type": "text", "text": "dar dirbu"}, {"type": "tool_use", "name": "x"}]}]}), encoding="utf-8")
-    t.write_text(json.dumps({"step_index": "5", "type": "PLANNER_RESPONSE", "status": "DONE", "content": "AG atsakymas"}) + "\n", encoding="utf-8")
+        {"type": "text", "text": "still working"}, {"type": "tool_use", "name": "x"}]}]}), encoding="utf-8")
+    t.write_text(json.dumps({"step_index": "5", "type": "PLANNER_RESPONSE", "status": "DONE", "content": "AG reply"}) + "\n", encoding="utf-8")
     check(seen, mt, say)
-    assert said == ["AG atsakymas"], said  # tool step skipped
+    assert said == ["AG reply"], said  # tool step skipped
     time.sleep(0.05)
-    f.write_text(json.dumps({"messages": [{"id": "3", "role": "assistant", "content": [{"type": "text", "text": "Cline galas"}]}]}), encoding="utf-8")
+    f.write_text(json.dumps({"messages": [{"id": "3", "role": "assistant", "content": [{"type": "text", "text": "Cline final"}]}]}), encoding="utf-8")
     check(seen, mt, say)
-    assert said == ["AG atsakymas", "Cline galas"], said
-    assert cline_last(f) == "Cline galas" and antigravity_last(t) == "AG atsakymas"
+    assert said == ["AG reply", "Cline final"], said
+    assert cline_last(f) == "Cline final" and antigravity_last(t) == "AG reply"
     time.sleep(0.05)
     db.execute("insert into messages (role, content, finish_reason) values ('assistant', '', 'tool_calls')")
     db.commit()
     check(seen, mt, say)
-    assert said == ["AG atsakymas", "Cline galas"], said  # Hermes tool step skipped
+    assert said == ["AG reply", "Cline final"], said  # Hermes tool step skipped
     time.sleep(0.05)
-    db.execute("insert into messages (role, content, finish_reason) values ('assistant', 'Hermes galas', 'stop')")
+    db.execute("insert into messages (role, content, finish_reason) values ('assistant', 'Hermes final', 'stop')")
     db.commit()
     db.close()
     check(seen, mt, say)
-    assert said == ["AG atsakymas", "Cline galas", "Hermes galas"], said
-    assert hermes_last(HERMES_DB) == "Hermes galas"
+    assert said == ["AG reply", "Cline final", "Hermes final"], said
+    assert hermes_last(HERMES_DB) == "Hermes final"
     import os
     CODEGPT_DB = tmp / "db.sqlite"
     g = sqlite3.connect(CODEGPT_DB)
     g.execute("create table message (id integer primary key, content, role)")
-    g.execute("insert into message (content, role) values ('<think>mąsto</think> \nLabas! Kaip padėti?', 'assistant')")
+    g.execute("insert into message (content, role) values ('<think>thinking</think> \nHello! How can I help?', 'assistant')")
     g.commit()
     old = time.time() - 10
     os.utime(CODEGPT_DB, (old, old))
     check(seen, mt, say)
-    assert said[-1] == "Hermes galas", said  # first sight of CodeGPT: old answer not read
-    g.execute("insert into message (content, role) values ('<think>planas', 'assistant')")
+    assert said[-1] == "Hermes final", said  # first sight of CodeGPT: old answer not read
+    g.execute("insert into message (content, role) values ('<think>plan', 'assistant')")
     g.commit()
     check(seen, mt, say)  # fresh write: still streaming, nothing read
-    assert said[-1] == "Hermes galas", said
-    g.execute("update message set content = '<think>planas</think> Atsakymas' where id = 2")
+    assert said[-1] == "Hermes final", said
+    g.execute("update message set content = '<think>plan</think> Answer' where id = 2")
     g.commit()
     g.close()
     os.utime(CODEGPT_DB, (old, old))  # writing stopped
     check(seen, mt, say)
-    assert said[-1] == "Atsakymas", said
-    assert codegpt_last(CODEGPT_DB) == "Atsakymas"
+    assert said[-1] == "Answer", said
+    assert codegpt_last(CODEGPT_DB) == "Answer"
     print("check ok")
