@@ -231,7 +231,7 @@ class Dictation:
     @staticmethod
     def _transcribe(model, audio, code) -> str:
         segments, _ = model.transcribe(audio, language=code, beam_size=5,
-                                       vad_filter=True, initial_prompt=kalba.LANGS[code][2])
+                                       vad_filter=True, initial_prompt=kalba.hint(code) or None)
         return " ".join(s.text.strip() for s in segments).strip()
 
     def _worker(self):
@@ -251,7 +251,7 @@ class Dictation:
                     logging.exception("transcribe failed")
                     continue
             log(f"{len(audio) / SAMPLE_RATE:.1f}s audio -> {time.time() - t0:.1f}s: {text!r}")
-            if not text or is_prompt_echo(text, kalba.LANGS[code][2]):
+            if not text or is_prompt_echo(text, kalba.hint(code)):
                 if text:  # Whisper repeats its hint prompt on silence/noise: never send that as a command
                     log(f"dropped prompt echo: {text!r}")
                 continue

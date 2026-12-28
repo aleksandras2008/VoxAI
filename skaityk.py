@@ -1,4 +1,4 @@
-"""Claude Code Stop hook: reads Claude's last reply aloud (edge-tts; voice from kalba.py, Lithuanian by default).
+"""Claude Code Stop hook: reads Claude's last reply aloud (edge-tts or offline Piper; language and voice from nustatymai.py, Lithuanian by default).
 Only when balsas.on exists; the End key (voxai.py) toggles it: pause, then resume."""
 import asyncio
 import ctypes
@@ -149,6 +149,8 @@ async def main():
     import nustatymai
     lang, rate = kalba.current(), nustatymai.load()["greitis"]
     voice = nustatymai.voice(lang)
+    if not voice:
+        return  # no voice for this language
     # own file per reply: a paused older reading keeps its file open
     base = Path(tempfile.gettempdir()) / f"claude_atsakymas_{os.getpid()}"
     if voice.startswith("piper:"):
@@ -159,9 +161,10 @@ async def main():
             audio = base.with_suffix(".mp3")
             await edge_tts.Communicate(text, voice, rate=rate).save(str(audio))
         except Exception:  # no internet / Microsoft dropped the connection: local voice if this language has one
-            if lang != "lt":
+            local = nustatymai.piper_voices(lang)
+            if not local:
                 raise
-            audio = piper_wav(text, "lt_LT-reginute1-medium", rate, base.with_suffix(".wav"))
+            audio = piper_wav(text, local[0], rate, base.with_suffix(".wav"))
     play(audio, data.get("saltinis", "claude"))
 
 

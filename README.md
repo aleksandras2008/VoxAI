@@ -1,53 +1,53 @@
 # VoxAI
 
-*Hold a key to dictate into any window, and hear AI assistants' replies read aloud. Windows only. Interface in Lithuanian; speech in Lithuanian, English and Russian.*
+**English** · [Lietuvių](README.lt.md)
 
-Diktavimas balsu ir dirbtinio intelekto atsakymų skaitymas garsu „Windows“ kompiuteryje.
+*Hold a key to dictate into any window, and hear AI assistants' replies read aloud. Windows only. Speech in about 100 languages; the settings window follows the chosen language (Lithuanian, English, Russian, German, Polish, Latvian, Spanish, French; English for the rest).*
 
-- **Diktavimas.** Laikai mygtuką, kalbi, atleidi: tekstas įrašomas į aktyvų langą. Balsas atpažįstamas tavo kompiuteryje.
-- **Skaitymas balsu.** Perskaito „Claude Code“, „Cline“, „Antigravity“, „CodeGPT“ ir „Hermes“ atsakymus.
-- **Kalbos:** lietuvių, anglų, rusų.
+- **Dictation.** Hold a key, speak, release: the text is typed into the active window. Speech recognition (Whisper) runs on your own computer, on the GPU if you have an NVIDIA card.
+- **Read aloud.** Reads replies from Claude Code, Cline, Antigravity, CodeGPT and Hermes.
+- **Languages.** Pick any of Whisper's ~100 languages in the settings. Voices: Microsoft voices for most languages (online), plus offline Piper voices for the languages you chose at install.
 
-## Įdiegimas
+## Install
 
-1. Spausk **Code**, tada **Download ZIP**, ir išskleisk į nuolatinę vietą, pavyzdžiui, `C:\VoxAI`.
-2. Paleisk `idiegti.bat`.
+1. Click **Code**, then **Download ZIP**, and unzip it somewhere permanent, for example `C:\VoxAI`.
+2. Run `idiegti.bat`. When asked, type the language codes you speak, for example `en de fr`, or press Enter for `lt en ru`.
 
-Diegiklis pats parsiunčia, ko trūksta:
+The installer downloads what is missing:
 
-| Kas | Dydis |
+| What | Size |
 |---|---|
-| Python 3.11, jei jo nėra (per `winget`) | apie 25 MB |
-| Bibliotekos | keli šimtai MB; su NVIDIA plokšte daugiau nei 1 GB |
-| Kalbos atpažinimo modelis Whisper `large-v3-turbo` | apie 1,6 GB |
-| Du lietuviški balsai, veikiantys be interneto | apie 130 MB |
+| Python 3.11, if missing (via `winget`) | about 25 MB |
+| Libraries | a few hundred MB; over 1 GB with an NVIDIA card |
+| Whisper speech model `large-v3-turbo` (one model for all languages) | about 1.6 GB |
+| Offline Piper voices for your chosen languages, up to two per language, where they exist | about 60 MB per voice |
 
-Jei siuntimas nutrūksta, paleisk `idiegti.bat` dar kartą.
+If a download breaks, run `idiegti.bat` again. To add more languages later, run it again and list them.
 
-NVIDIA vaizdo plokštė nebūtina, bet be jos atpažinimas lėtesnis.
+An NVIDIA GPU is not required, but recognition is slower without one.
 
-## Mygtukai
+## Keys
 
-| Mygtukas | Ką daro |
+| Key | What it does |
 |---|---|
-| PgDn (laikyti) | Diktuoti |
-| PgUp | Skaityti atsakymą, pristabdyti, tęsti |
-| F9 | Laisvos rankos: klausosi be mygtuko |
+| PgDn (hold) | Dictate |
+| PgUp | Read the reply, pause, resume |
+| F9 | Hands-free: listens without holding a key |
 
-Mygtukus, kalbą, balsą ir greitį keisk per nuorodą **VoxAI** darbalaukyje.
+Keys, language, voice and speed are changed with the **VoxAI** shortcut on the desktop.
 
-## Ką verta žinoti
+## Good to know
 
-- Mygtukai veikia tik tada, kai atidarytas „Claude“ arba „VS Code“ langas.
-- „VS Code“, „Chrome“ ir „Edge“ languose po padiktuoto teksto automatiškai paspaudžiamas Enter, todėl žinutė iškart išsiunčiama.
-- Numatytieji balsai yra „Microsoft“ (`edge-tts`): skaitomas tekstas siunčiamas į jų serverius. Jei to nenori, nustatymuose pasirink lietuvišką balsą su prierašu „be interneto“.
-- Padiktuotas tekstas įrašomas į `diktavimas.log` programos aplanke. Failas lieka tavo kompiuteryje.
-- Kad skaitymo mygtukas „VS Code“ atpažintų atidarytą pokalbį, įjunk nustatymą `editor.accessibilitySupport`: `on`.
-- Jei klaviatūroje Print Screen siunčia Insert, programos aplanke sukurk tuščią failą `insert.on`: tada Insert darys ekrano nuotrauką.
+- The keys only work while a Claude or VS Code window is open.
+- In VS Code, Chrome and Edge, Enter is pressed after dictated text, so the message is sent at once.
+- The default voices are Microsoft's (`edge-tts`): the text being read is sent to their servers. To avoid that, pick a voice marked "be interneto" (offline) in the settings; it exists only for languages that have a Piper voice.
+- Dictated text is written to `diktavimas.log` in the program folder. The file stays on your computer.
+- For the read key to recognise an open chat in VS Code, turn on the setting `editor.accessibilitySupport`: `on`.
+- If Print Screen sends Insert on your keyboard, create an empty file `insert.on` in the program folder: Insert will then take a screenshot.
 
-## Balsų licencijos
+## Voice licences
 
-Balsai parsiunčiami iš [rhasspy/piper-voices](https://huggingface.co/rhasspy/piper-voices/tree/main/lt/lt_LT) ir turi savo sąlygas:
+Piper voices are downloaded from [rhasspy/piper-voices](https://huggingface.co/rhasspy/piper-voices) and each has its own terms (see the model card of every voice there). The two Lithuanian ones:
 
-- **Reginutė:** CC-BY-4.0, Vilniaus universiteto LIEPA garsynas.
-- **Ingutė** (Robertas & Claude): NewGenLTU Open RAIL-D 1.0. Viešindamas šiuo balsu sukurtą garsą, nurodyk, kad jis sukurtas kompiuteriu.
+- **Reginutė:** CC-BY-4.0, Vilnius University LIEPA corpus.
+- **Ingutė** (Robertas & Claude): NewGenLTU Open RAIL-D 1.0. If you publish audio made with this voice, state that it was generated by a computer.

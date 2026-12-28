@@ -1,5 +1,5 @@
-"""VoxAI diegiklis: parsiuncia bibliotekas, kalbos atpazinimo modeli ir balsus, sukuria nuorodas.
-Galima leisti pakartotinai: kas jau parsiusta, praleidziama."""
+"""VoxAI installer: downloads the libraries, the speech model and voices, creates shortcuts.
+Safe to run again: what is already downloaded is skipped."""
 import hashlib
 import json
 import os
@@ -16,26 +16,25 @@ PYW = HERE / "venv" / "Scripts" / "pythonw.exe"
 POWERSHELL = os.path.join(os.environ.get("SystemRoot", r"C:\Windows"), r"System32\WindowsPowerShell\v1.0\powershell.exe")
 MODEL = "large-v3-turbo"  # tas pats kaip voxai.py
 NVIDIA = ["nvidia-cublas-cu12==12.9.2.10", "nvidia-cudnn-cu12==9.29.0.40"]
-VOICES_URL = ("https://huggingface.co/rhasspy/piper-voices/resolve/"
-              "6992629d6fdfcf57cbf19cae34e747a532a390f6/lt/lt_LT")
-VOICES = {"ingute": "31bdf1df5339e7da0e0f8c8e847e0f9e720bb732c0ffc7fb3d81970844b441d8",
-          "reginute1": "0417c4ef351686ec0b0e7bf63426aefc72faea4a7693cfcb2f01ea8f6ee986ee"}
+PIPER_URL = "https://huggingface.co/rhasspy/piper-voices/resolve/6992629d6fdfcf57cbf19cae34e747a532a390f6"
+QUALITY = ["medium", "high", "low", "x_low"]  # which Piper quality is taken first
+DEFAULT_LANGS = ["lt", "en", "ru"]
 
 
-def sha256(path: Path) -> str:
+def sha256(path: Path, algo: str = "sha256") -> str:
     with path.open("rb") as f:
-        return hashlib.file_digest(f, "sha256").hexdigest()
+        return hashlib.file_digest(f, algo).hexdigest()
 
 
-def fetch(url: str, dest: Path, digest: str = "") -> None:
-    if dest.exists() and (not digest or sha256(dest) == digest):
+def fetch(url: str, dest: Path, digest: str = "", algo: str = "sha256") -> None:
+    if dest.exists() and (not digest or sha256(dest, algo) == digest):
         return
     part = dest.with_name(dest.name + ".dalis")  # nutrukes siuntimas nepaliks sugadinto failo
     with urllib.request.urlopen(url, timeout=60) as r, part.open("wb") as f:
         shutil.copyfileobj(r, f)
-    if digest and sha256(part) != digest:
+    if digest and sha256(part, algo) != digest:
         part.unlink()
-        raise RuntimeError(f"Failas sugadintas: {url}")
+        raise RuntimeError(f"File is corrupted: {url}")
     part.replace(dest)
 
 
@@ -74,41 +73,74 @@ def add_hook(settings: Path) -> bool:
     return True
 
 
+def ask_languages() -> list:
+    """Languages the user speaks: Whisper handles all of them with one model; Piper voices are per language."""
+    import kalba
+    print("    Languages: codes separated by spaces, e.g. lt en ru de fr pl. All codes: https://github.com/openai/whisper#available-models-and-languages")
+    answer = input(f"    Which languages do you speak? [{' '.join(DEFAULT_LANGS)}]: ").split()
+    langs = [c for c in dict.fromkeys(answer) if c in kalba.NAMES]
+    for c in set(answer) - set(langs):
+        print(f"    Unknown language code '{c}', skipped")
+    return langs or DEFAULT_LANGS
+
+
+def piper_choice(index: dict, lang: str) -> list:
+    """Up to two offline voices of the best available quality for a language (keys like 'lt_LT-ingute-medium')."""
+    mine = {k: v for k, v in index.items() if v["language"]["family"] == lang}
+    for quality in QUALITY:
+        found = sorted(k for k, v in mine.items() if v["quality"] == quality)
+        if found:
+            return found[:2]
+    return []
+
+
+def download_voices(langs: list) -> None:
+    import kalba
+    index = json.loads(urllib.request.urlopen(f"{PIPER_URL}/voices.json", timeout=60).read())
+    (HERE / "piper").mkdir(exist_ok=True)
+    for lang in langs:
+        names = piper_choice(index, lang)
+        if not names:
+            print(f"    {kalba.NAMES[lang]}: no offline voice exists, it will be read online (Microsoft)")
+        for key in names:
+            print(f"    {kalba.NAMES[lang]}: {key}")
+            for path, info in index[key]["files"].items():
+                if path.endswith((".onnx", ".onnx.json")):
+                    fetch(f"{PIPER_URL}/{path}", HERE / "piper" / path.rsplit("/", 1)[1],
+                          info["md5_digest"], "md5")
+
+
 def yes(question: str) -> bool:
-    return input(f"{question} [t/n]: ").strip().lower() in ("t", "taip", "y", "yes")
+    return input(f"{question} [y/n]: ").strip().lower() in ("y", "yes", "t", "taip")
 
 
 def main() -> None:
-    print("1/4 Bibliotekos")
+    print("1/4 Libraries")
     if not PY.exists():
         subprocess.run([sys.executable, "-m", "venv", str(HERE / "venv")], check=True)
     packages = ["-r", str(HERE / "requirements.txt")]
     if shutil.which("nvidia-smi"):
         packages += NVIDIA
     else:
-        print("    NVIDIA vaizdo plokstes nera: diktavimas veiks per procesoriu, leciau")
+        print("    No NVIDIA GPU found: dictation will run on the CPU, more slowly")
     subprocess.run([str(PY), "-m", "pip", "install", *packages], check=True)
 
-    print("2/4 Kalbos atpazinimo modelis (apie 1,6 GB)")
+    print("2/4 Speech recognition model (about 1.6 GB)")
     subprocess.run([str(PY), "-c", f"from faster_whisper import download_model; download_model('{MODEL}')"],
                    check=True)
 
-    print("3/4 Lietuviski balsai be interneto (apie 130 MB)")
-    (HERE / "piper").mkdir(exist_ok=True)
-    for name, digest in VOICES.items():
-        file = f"lt_LT-{name}-medium.onnx"
-        fetch(f"{VOICES_URL}/{name}/medium/{file}", HERE / "piper" / file, digest)
-        fetch(f"{VOICES_URL}/{name}/medium/{file}.json", HERE / "piper" / f"{file}.json")
+    print("3/4 Languages and offline voices (about 60 MB per voice)")
+    download_voices(ask_languages())
 
-    print("4/4 Nuorodos")
+    print("4/4 Shortcuts")
     shortcut(shell_folder("Desktop") / "VoxAI.lnk", "nustatymai.py")
-    if yes("Paleisti VoxAI kartu su Windows?"):
+    if yes("Start VoxAI with Windows?"):
         shortcut(shell_folder("Startup") / "VoxAI diktavimas.lnk", "voxai.py")
-    if yes("Prijungti prie Claude Code, kad atsakymai butu skaitomi balsu?"):
-        print("    Prijungta" if add_hook(Path.home() / ".claude" / "settings.json") else "    Jau buvo prijungta")
-    if yes("Paleisti VoxAI dabar?"):
+    if yes("Connect to Claude Code so its replies are read aloud?"):
+        print("    Connected" if add_hook(Path.home() / ".claude" / "settings.json") else "    Already connected")
+    if yes("Start VoxAI now?"):
         subprocess.Popen([str(PYW), str(HERE / "voxai.py")], cwd=HERE)
-    print("Baigta. Nustatymai: nuoroda VoxAI darbalaukyje.")
+    print("Done. Settings: the VoxAI shortcut on the desktop. To add languages later, run idiegti.bat again.")
 
 
 def test() -> None:
@@ -130,6 +162,13 @@ def test() -> None:
         raise SystemExit("sugadintas failas priimtas")
     except RuntimeError:
         assert not (tmp / "c").exists()
+    index = {"lt_LT-a-medium": {"language": {"family": "lt"}, "quality": "medium"},
+             "lt_LT-b-medium": {"language": {"family": "lt"}, "quality": "medium"},
+             "lt_LT-c-medium": {"language": {"family": "lt"}, "quality": "medium"},
+             "de_DE-x-low": {"language": {"family": "de"}, "quality": "low"},
+             "de_DE-y-high": {"language": {"family": "de"}, "quality": "high"}}
+    assert piper_choice(index, "lt") == ["lt_LT-a-medium", "lt_LT-b-medium"]
+    assert piper_choice(index, "de") == ["de_DE-y-high"] and piper_choice(index, "bo") == []  # no voice: []
     shortcut(tmp / "ąžuolas.lnk", "nustatymai.py")
     assert (tmp / "ąžuolas.lnk").exists() and shell_folder("Desktop").is_dir()
     shutil.rmtree(tmp)
