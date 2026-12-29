@@ -153,7 +153,7 @@ def read_latest(source: str) -> bool:
     path, reader = max(files, key=lambda f: f[0].stat().st_mtime)
     text = reader(path)
     if text:
-        _spawn({"last_assistant_message": text}, source)
+        _spawn({"last_assistant_message": text, "now": True}, source)
     return bool(text)
 
 
