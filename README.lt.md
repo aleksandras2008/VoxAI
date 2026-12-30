@@ -39,7 +39,7 @@ Mygtukus, kalbą, balsą ir greitį keisk per nuorodą **VoxAI** darbalaukyje.
 ## Ką verta žinoti
 
 - Mygtukai veikia tik tada, kai atidarytas „Claude“ arba „VS Code“ langas.
-- „VS Code“, „Chrome“ ir „Edge“ languose po padiktuoto teksto automatiškai paspaudžiamas Enter, todėl žinutė iškart išsiunčiama.
+- „VS Code“, „Chrome“ ir „Edge“ languose po padiktuoto teksto automatiškai paspaudžiamas Enter, todėl žinutė iškart išsiunčiama. Nustatymuose („Po diktavimo spausti Enter“) tai galima išjungti, ir tekstas tik įrašomas.
 - Numatytieji balsai yra „Microsoft“ (`edge-tts`): skaitomas tekstas siunčiamas į jų serverius. Jei to nenori, nustatymuose pasirink balsą su prierašu „be interneto“; jis yra tik toms kalboms, kurios turi „Piper“ balsą.
 - Padiktuotas tekstas įrašomas į `dictation.log` programos aplanke. Failas lieka tavo kompiuteryje.
 - Kad skaitymo mygtukas „VS Code“ atpažintų atidarytą pokalbį, įjunk nustatymą `editor.accessibilitySupport`: `on`.

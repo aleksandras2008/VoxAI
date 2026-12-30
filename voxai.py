@@ -64,8 +64,11 @@ def load_model() -> WhisperModel:
 
 
 def drop_reading() -> None:
-    """Stop the reply being read aloud for good (reader.py quits when its PID file changes)."""
+    """Stop the reply being read aloud for good (reader.py quits when its PID file changes),
+    and drop the replies waiting behind it: a new question means the old answers are not wanted."""
     (HERE / "reading.pid").write_text("")
+    for t in (HERE / "queue").glob("*"):  # a waiting reader quits when its ticket is gone
+        t.unlink(missing_ok=True)
     (HERE / "reading.source").unlink(missing_ok=True)
 
 
@@ -256,7 +259,7 @@ class Dictation:
                     log(f"dropped prompt echo: {text!r}")
                 continue
             keyboard.write(text)
-            if foreground_exe() in ENTER_APPS:
+            if settings.load()["send_enter"] and foreground_exe() in ENTER_APPS:
                 time.sleep(0.15)
                 keyboard.send("enter")
 

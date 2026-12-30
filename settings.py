@@ -10,7 +10,7 @@ import language
 HERE = Path(__file__).parent
 FILE = HERE / "settings.json"
 DEFAULTS = {"dictate": "page down", "read": "page up", "hands_free": "f9", "speed": "+20%",
-            "always": False, "drop_old": False, "other_windows": True}
+            "always": False, "drop_old": False, "other_windows": True, "send_enter": True}
 # key name for the keyboard library -> label; insert is taken (Print Screen fix in voxai.py)
 KEYS = {"page down": "PgDn", "page up": "PgUp", "home": "Home", "end": "End",
         "pause": "Pause", "scroll lock": "Scroll Lock", "caps lock": "Caps Lock", **{f"f{n}": f"F{n}" for n in range(1, 13)}}
@@ -40,6 +40,7 @@ def load() -> dict:
     s["always"] = s["always"] is True
     s["drop_old"] = s["drop_old"] is True
     s["other_windows"] = s["other_windows"] is not False  # default: keep reading in other windows
+    s["send_enter"] = s["send_enter"] is not False  # default: Enter after dictated text
     s["voices"] = {lang: v for lang, v in data.get("voices", {}).items()
                    if lang in language.NAMES and isinstance(v, str) and voice_fits(lang, v)
                    } if isinstance(data.get("voices"), dict) else {}
@@ -145,8 +146,11 @@ def window() -> None:
     other = tk.BooleanVar(value=s["other_windows"])
     tk.Checkbutton(root, text=t("other"), variable=other, font=font).grid(
         row=len(rows) + 2, column=0, columnspan=2, sticky="w", padx=10, pady=6)
+    enter = tk.BooleanVar(value=s["send_enter"])
+    tk.Checkbutton(root, text=t("enter"), variable=enter, font=font).grid(
+        row=len(rows) + 3, column=0, columnspan=2, sticky="w", padx=10, pady=6)
     status = tk.Label(root, text="", font=font)
-    status.grid(row=len(rows) + 4, column=0, columnspan=2, pady=(0, 10))
+    status.grid(row=len(rows) + 5, column=0, columnspan=2, pady=(0, 10))
 
     def picked(i):
         box, options = boxes[i]
@@ -170,7 +174,7 @@ def window() -> None:
         language.choose(lang)
         save({"dictate": dictate, "read": read, "hands_free": hands_free, "speed": speed,
               "always": load()["always"],  # toggled only by the hands-free key
-              "drop_old": drop.get(), "other_windows": other.get(),
+              "drop_old": drop.get(), "other_windows": other.get(), "send_enter": enter.get(),
               "voices": {**s["voices"], **({lang: chosen_voice} if chosen_voice else {})}})
         if auto.get():
             AUTO_FLAG.touch()
@@ -182,7 +186,7 @@ def window() -> None:
         root.after(1500, root.destroy)
 
     tk.Button(root, text=t("save"), font=font, width=14, command=on_save).grid(
-        row=len(rows) + 3, column=0, columnspan=2, pady=10)
+        row=len(rows) + 4, column=0, columnspan=2, pady=10)
     root.mainloop()
 
 
@@ -195,7 +199,8 @@ if __name__ == "__main__":
         save({"dictate": "home", "read": "end", "hands_free": "f2", "speed": "+0%", "always": True,
               "voices": {"lt": "lt-LT-LeonasNeural"}})
         assert load() == {"dictate": "home", "read": "end", "hands_free": "f2", "speed": "+0%",
-                          "always": True, "drop_old": False, "other_windows": True, "voices": {"lt": "lt-LT-LeonasNeural"}}
+                          "always": True, "drop_old": False, "other_windows": True, "send_enter": True,
+                          "voices": {"lt": "lt-LT-LeonasNeural"}}
         assert voice("lt") == "lt-LT-LeonasNeural" and voice("ru") == "ru-RU-SvetlanaNeural"
         assert voice_fits("lt", "piper:lt_LT-ingute-medium") and not voice_fits("lt", "en-US-GuyNeural")
         assert voice_fits("no", "nb-NO-PernilleNeural") and voice_fits("zh", "zh-TW-HsiaoChenNeural")
